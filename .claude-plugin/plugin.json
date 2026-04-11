@@ -1,11 +1,11 @@
 {
   "name": "andrej-karpathy-skills",
-  "description": "Behavioral guidelines to reduce common LLM coding mistakes, derived from Andrej Karpathy's observations on LLM coding pitfalls",
+  "description": "用于减少 LLM 常见编码错误的行为指南，内容来自 Andrej Karpathy 对 LLM 编码陷阱的观察",
   "version": "1.0.0",
   "author": {
     "name": "forrestchang"
   },
   "license": "MIT",
-  "keywords": ["guidelines", "best-practices", "coding", "karpathy"],
+  "keywords": ["指南", "最佳实践", "编码", "karpathy"],
   "skills": ["./skills/karpathy-guidelines"]
 }

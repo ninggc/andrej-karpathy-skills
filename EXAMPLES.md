@@ -1,22 +1,22 @@
-# Examples
+# 示例
 
-Real-world code examples demonstrating the four principles. Each example shows what LLMs commonly do wrong and how to fix it.
+用真实代码示例演示四条原则。每个示例都展示 LLM 常见的错误做法，以及更合适的处理方式。
 
 ---
 
-## 1. Think Before Coding
+## 1. 编码前先思考
 
-### Example 1: Hidden Assumptions
+### 示例 1：隐藏假设
 
-**User Request:** "Add a feature to export user data"
+**用户请求：** “增加一个导出用户数据的功能”
 
-**❌ What LLMs Do (Wrong Assumptions)**
+**❌ LLM 常见错误做法（错误假设）**
 
 ```python
 def export_users(format='json'):
-    """Export all users to a file."""
+    """把所有用户导出到文件。"""
     users = User.query.all()
-    
+
     if format == 'json':
         with open('users.json', 'w') as f:
             json.dump([u.to_dict() for u in users], f)
@@ -25,82 +25,82 @@ def export_users(format='json'):
             writer = csv.DictWriter(f, fieldnames=['id', 'email', 'name'])
             writer.writeheader()
             writer.writerows([u.to_dict() for u in users])
-    
-    return f"Exported {len(users)} users"
+
+    return f"已导出 {len(users)} 个用户"
 ```
 
-**Problems:**
-- Assumed it should export ALL users (what about pagination? privacy?)
-- Assumed file location without asking
-- Assumed which fields to include
-- Assumed CSV fieldnames without checking actual data structure
+**问题：**
+- 默认应该导出全部用户，但没有确认分页和隐私边界
+- 没有询问就假设了导出文件位置
+- 没有确认就假设了应该导出哪些字段
+- 没检查真实数据结构就直接假设了 CSV 字段名
 
-**✅ What Should Happen (Surface Assumptions)**
+**✅ 更合理的做法（先暴露假设）**
 
+```text
+开始实现前，我需要先澄清几点：
+
+1. **范围**：是导出全部用户，还是导出经过筛选的子集？这涉及隐私问题。
+2. **形式**：你提到“导出”，具体是指：
+   - 浏览器直接下载文件？
+   - 后台任务生成后通过邮件通知？
+   - 返回数据的 API 接口？
+3. **字段**：要导出哪些用户字段？有些字段可能是敏感信息。
+4. **数据量**：通常有多少用户？这会影响实现方案。
+
+最简单的方案是先加一个返回分页 JSON 的 API 接口。
+如果你要做文件导出，还需要更多信息。
+
+你希望采用哪种方式？
 ```
-Before implementing, I need to clarify:
 
-1. **Scope**: Export all users or filtered subset? (privacy implications)
-2. **Format**: You mentioned "export" - did you mean:
-   - Download file in browser?
-   - Background job with email notification?
-   - API endpoint returning data?
-3. **Fields**: Which user fields? (some might be sensitive)
-4. **Volume**: How many users typically? (affects approach)
+### 示例 2：多重解释
 
-Simplest approach: Add an API endpoint that returns paginated JSON.
-Would need more info for file-based exports.
+**用户请求：** “让搜索更快”
 
-What's your preference?
-```
-
-### Example 2: Multiple Interpretations
-
-**User Request:** "Make the search faster"
-
-**❌ What LLMs Do (Pick Silently)**
+**❌ LLM 常见错误做法（默默选一种理解）**
 
 ```python
-# Adds caching, database indexes, and async processing
-# without asking which "faster" matters
+# 没有先确认“更快”具体指什么，
+# 就直接加缓存、数据库索引和异步处理
 @lru_cache(maxsize=1000)
 async def search(query: str) -> List[Result]:
-    # ... 200 lines of optimization code
+    # ... 200 行优化代码
 ```
 
-**✅ What Should Happen**
+**✅ 更合理的做法**
 
-```
-"Make the search faster" could mean:
+```text
+“让搜索更快”可能有几种不同含义：
 
-1. **Faster response time** (< 100ms instead of 500ms)
-   - Add database indexes
-   - Cache frequent queries
-   - Estimated effort: 2 hours
+1. **响应时间更快**（从 500ms 降到 100ms 以内）
+   - 增加数据库索引
+   - 缓存高频查询
+   - 预估工作量：2 小时
 
-2. **Handle more concurrent searches** (throughput)
-   - Add async/await
-   - Connection pooling
-   - Estimated effort: 4 hours
+2. **并发处理能力更强**（吞吐量提升）
+   - 引入 async/await
+   - 使用连接池
+   - 预估工作量：4 小时
 
-3. **Faster perceived speed** (UX)
-   - Show partial results immediately
-   - Progressive loading
-   - Estimated effort: 3 hours
+3. **感知速度更快**（用户体验层面）
+   - 先展示部分结果
+   - 渐进式加载
+   - 预估工作量：3 小时
 
-Current search takes ~500ms for typical queries. 
-Which aspect matters most for your use case?
+当前典型查询耗时大约是 500ms。
+对你的使用场景来说，最重要的是哪一类“更快”？
 ```
 
 ---
 
-## 2. Simplicity First
+## 2. 简单优先
 
-### Example 1: Over-abstraction
+### 示例 1：过度抽象
 
-**User Request:** "Add a function to calculate discount"
+**用户请求：** “增加一个计算折扣的函数”
 
-**❌ What LLMs Do (Overengineered)**
+**❌ LLM 常见错误做法（过度设计）**
 
 ```python
 from abc import ABC, abstractmethod
@@ -116,14 +116,14 @@ class DiscountStrategy(ABC):
 class PercentageDiscount(DiscountStrategy):
     def __init__(self, percentage: float):
         self.percentage = percentage
-    
+
     def calculate(self, amount: float) -> float:
         return amount * (self.percentage / 100)
 
 class FixedDiscount(DiscountStrategy):
     def __init__(self, fixed_amount: float):
         self.fixed_amount = fixed_amount
-    
+
     def calculate(self, amount: float) -> float:
         return min(self.fixed_amount, amount)
 
@@ -136,34 +136,34 @@ class DiscountConfig:
 class DiscountCalculator:
     def __init__(self, config: DiscountConfig):
         self.config = config
-    
+
     def apply_discount(self, amount: float) -> float:
         if amount < self.config.min_purchase:
             return 0
         discount = self.config.strategy.calculate(amount)
         return min(discount, self.config.max_discount)
 
-# Usage requires 30+ lines of setup for a simple calculation
+# 一个简单计算却需要 30 多行初始化代码
 ```
 
-**✅ What Should Happen (Simple)**
+**✅ 更合理的做法（保持简单）**
 
 ```python
 def calculate_discount(amount: float, percent: float) -> float:
-    """Calculate discount amount. percent should be 0-100."""
+    """计算折扣金额。percent 的取值范围应为 0 到 100。"""
     return amount * (percent / 100)
 
-# Usage
-discount = calculate_discount(100.0, 10.0)  # $10 off
+# 用法
+discount = calculate_discount(100.0, 10.0)  # 立减 10 美元
 ```
 
-**When to add complexity:** Only when you actually need multiple discount types. If that requirement comes later, refactor then.
+**什么时候再加复杂度：** 只有当你真的需要支持多种折扣类型时再引入。如果这个需求以后出现，再重构也不迟。
 
-### Example 2: Speculative Features
+### 示例 2：投机式功能扩展
 
-**User Request:** "Save user preferences to database"
+**用户请求：** “把用户偏好保存到数据库”
 
-**❌ What LLMs Do (Unnecessary Features)**
+**❌ LLM 常见错误做法（加入不必要功能）**
 
 ```python
 class PreferenceManager:
@@ -171,64 +171,64 @@ class PreferenceManager:
         self.db = db
         self.cache = cache or InMemoryCache()
         self.validator = validator or DefaultValidator()
-    
-    def save(self, user_id: int, prefs: dict, 
-             merge: bool = True, 
+
+    def save(self, user_id: int, prefs: dict,
+             merge: bool = True,
              validate: bool = True,
              notify: bool = False) -> bool:
-        """Save preferences with optional merging, validation, and notifications."""
-        
+        """保存用户偏好，可选合并、校验和通知。"""
+
         if validate:
             errors = self.validator.validate(prefs)
             if errors:
                 raise ValidationError(errors)
-        
+
         existing = self.get(user_id) if merge else {}
-        
+
         if merge:
             existing.update(prefs)
             prefs = existing
-        
+
         self.db.execute(
             "UPDATE users SET preferences = ? WHERE id = ?",
             (json.dumps(prefs), user_id)
         )
-        
+
         if self.cache:
             self.cache.set(f"prefs:{user_id}", prefs)
-        
+
         if notify:
             self.notify_preference_change(user_id, prefs)
-        
+
         return True
-    
+
     def notify_preference_change(self, user_id: int, prefs: dict):
-        # Another 30 lines for a feature nobody asked for
+        # 又为没人要求的功能多写了 30 行
         pass
 ```
 
-**✅ What Should Happen (Just What Was Asked)**
+**✅ 更合理的做法（只做被要求的事）**
 
 ```python
 def save_preferences(db, user_id: int, preferences: dict):
-    """Save user preferences to database."""
+    """把用户偏好保存到数据库。"""
     db.execute(
         "UPDATE users SET preferences = ? WHERE id = ?",
         (json.dumps(preferences), user_id)
     )
 ```
 
-**Add later if needed:** Caching (when performance matters), validation (when bad data appears), merging (when requirement emerges).
+**如果以后真的需要再加：** 缓存（当性能成为问题时）、校验（当坏数据实际出现时）、合并逻辑（当需求明确提出时）。
 
 ---
 
-## 3. Surgical Changes
+## 3. 外科手术式修改
 
-### Example 1: Drive-by Refactoring
+### 示例 1：顺手重构
 
-**User Request:** "Fix the bug where empty emails crash the validator"
+**用户请求：** “修复邮箱为空时校验器崩溃的问题”
 
-**❌ What LLMs Do (Too Much)**
+**❌ LLM 常见错误做法（改太多）**
 
 ```diff
   def validate_user(user_data):
@@ -236,16 +236,16 @@ def save_preferences(db, user_id: int, preferences: dict):
 -     if not user_data.get('email'):
 +     """Validate user data."""
 +     email = user_data.get('email', '').strip()
-+     
++
 +     # Validate email
 +     if not email:
           raise ValueError("Email required")
--     
+-
 -     # Basic email validation
 -     if '@' not in user_data['email']:
 +     if '@' not in email or '.' not in email.split('@')[1]:
           raise ValueError("Invalid email")
-      
+
 -     # Check username
 -     if not user_data.get('username'):
 +     # Validate username
@@ -256,17 +256,17 @@ def save_preferences(db, user_id: int, preferences: dict):
 +         raise ValueError("Username too short")
 +     if not username.isalnum():
 +         raise ValueError("Username must be alphanumeric")
-      
+
       return True
 ```
 
-**Problems:**
-- "Improved" email validation beyond the bug fix
-- Added username validation nobody asked for
-- Changed comments
-- Added docstring
+**问题：**
+- 除了修 bug，还顺手“增强”了邮箱校验逻辑
+- 加入了没人要求的用户名校验
+- 改了原有注释
+- 额外补了文档字符串
 
-**✅ What Should Happen (Surgical)**
+**✅ 更合理的做法（外科手术式修改）**
 
 ```diff
   def validate_user(user_data):
@@ -275,39 +275,39 @@ def save_preferences(db, user_id: int, preferences: dict):
 +     email = user_data.get('email', '')
 +     if not email or not email.strip():
           raise ValueError("Email required")
-      
+
       # Basic email validation
 -     if '@' not in user_data['email']:
 +     if '@' not in email:
           raise ValueError("Invalid email")
-      
+
       # Check username
       if not user_data.get('username'):
           raise ValueError("Username required")
-      
+
       return True
 ```
 
-**Only changed:** The specific lines that fix empty email handling.
+**唯一改动：** 只修改了修复空邮箱处理所必需的那几行。
 
-### Example 2: Style Drift
+### 示例 2：风格漂移
 
-**User Request:** "Add logging to the upload function"
+**用户请求：** “给上传函数加日志”
 
-**❌ What LLMs Do (Reformat Everything)**
+**❌ LLM 常见错误做法（顺手重排一切）**
 
 ```diff
 - def upload_file(file_path, destination):
 + def upload_file(file_path: str, destination: str) -> bool:
 +     """Upload file to destination with logging."""
 +     logger.info(f"Uploading {file_path} to {destination}")
-+     
++
       try:
 -         with open(file_path, 'rb') as f:
 -             data = f.read()
--         
+-
 -         response = requests.post(destination, files={'file': data})
--         
+-
 -         if response.status_code == 200:
 -             return True
 -         else:
@@ -316,12 +316,12 @@ def save_preferences(db, user_id: int, preferences: dict):
 +             data = f.read()
 +         response = requests.post(destination, files={"file": data})
 +         success = response.status_code == 200
-+         
++
 +         if success:
 +             logger.info(f"Upload successful: {file_path}")
 +         else:
 +             logger.error(f"Upload failed: {file_path}, status={response.status_code}")
-+         
++
 +         return success
       except Exception as e:
 -         print(f"Error: {e}")
@@ -329,28 +329,28 @@ def save_preferences(db, user_id: int, preferences: dict):
           return False
 ```
 
-**Problems:**
-- Changed quote style ('' to "")
-- Added type hints nobody asked for
-- Added docstring
-- Reformatted whitespace
-- Changed boolean return logic
+**问题：**
+- 改了引号风格（`''` 变成 `""`）
+- 加了没人要求的类型标注
+- 补了没人要求的文档字符串
+- 重排了空行和格式
+- 顺手改了布尔返回逻辑
 
-**✅ What Should Happen (Match Existing Style)**
+**✅ 更合理的做法（保持原有风格）**
 
 ```diff
 + import logging
-+ 
++
 + logger = logging.getLogger(__name__)
-+ 
++
   def upload_file(file_path, destination):
 +     logger.info(f'Starting upload: {file_path}')
       try:
           with open(file_path, 'rb') as f:
               data = f.read()
-          
+
           response = requests.post(destination, files={'file': data})
-          
+
           if response.status_code == 200:
 +             logger.info(f'Upload successful: {file_path}')
               return True
@@ -363,160 +363,158 @@ def save_preferences(db, user_id: int, preferences: dict):
           return False
 ```
 
-**Matched:** Single quotes, no type hints, existing boolean pattern, spacing style.
+**保持一致的地方：** 单引号、不新增类型标注、保留原有布尔判断模式、保持原有空白风格。
 
 ---
 
-## 4. Goal-Driven Execution
+## 4. 目标驱动执行
 
-### Example 1: Vague vs. Verifiable
+### 示例 1：模糊目标 vs 可验证目标
 
-**User Request:** "Fix the authentication system"
+**用户请求：** “修一下认证系统”
 
-**❌ What LLMs Do (Vague Approach)**
+**❌ LLM 常见错误做法（目标模糊）**
 
-```
-I'll fix the authentication system by:
-1. Reviewing the code
-2. Identifying issues
-3. Making improvements
-4. Testing the changes
+```text
+我会通过以下方式修复认证系统：
+1. 阅读代码
+2. 找出问题
+3. 做一些改进
+4. 测试修改结果
 
-[Proceeds to make changes without clear success criteria]
-```
-
-**✅ What Should Happen (Verifiable Goals)**
-
-```
-To "fix authentication," I need to define success criteria. 
-What specific issue are we solving?
-
-If the issue is "users stay logged in after password change":
-
-Plan:
-1. Write test: Change password → verify old session invalidated
-   Verify: Test fails (reproduces bug)
-
-2. Implement: Invalidate sessions on password change
-   Verify: Test passes
-
-3. Check edge cases: Multiple active sessions, concurrent changes
-   Verify: Additional tests pass
-
-4. Verify no regression: Existing auth tests still pass
-   Verify: Full test suite green
-
-Current test coverage for auth: [shows coverage]
-What's the specific auth issue you're seeing?
+[然后在没有明确成功标准的情况下直接开始改代码]
 ```
 
-### Example 2: Multi-Step with Verification
+**✅ 更合理的做法（先定义可验证目标）**
 
-**User Request:** "Add rate limiting to the API"
+```text
+要“修认证系统”，我需要先定义成功标准。
+我们具体要解决的是什么问题？
 
-**❌ What LLMs Do (All at Once)**
+如果问题是“用户改完密码后仍然保持登录状态”，那么计划可以是：
+
+1. 写测试：修改密码后，验证旧会话被失效
+   验证：测试先失败（成功复现 bug）
+
+2. 实现：用户修改密码时让会话失效
+   验证：测试通过
+
+3. 检查边界情况：多会话同时在线、并发修改密码
+   验证：补充测试通过
+
+4. 验证无回归：现有认证测试仍然通过
+   验证：完整测试套件为绿色
+
+当前认证模块的测试覆盖情况是：[展示覆盖率]
+你现在遇到的具体认证问题是什么？
+```
+
+### 示例 2：多步骤推进并逐步验证
+
+**用户请求：** “给 API 加上限流”
+
+**❌ LLM 常见错误做法（一次性全做完）**
 
 ```python
-# Implements full rate limiting with Redis, multiple strategies,
-# configuration system, and monitoring in one 300-line commit
-# No clear verification steps
+# 在一个 300 行提交里一次性实现完整限流系统：
+# Redis、多种策略、配置系统、监控全部一起上
+# 中间没有清晰的验证步骤
 ```
 
-**✅ What Should Happen (Incremental with Verification)**
+**✅ 更合理的做法（增量推进并逐步验证）**
 
+```text
+限流方案计划：
+
+1. 先加最基础的内存限流（单接口）
+   验证：
+   - 测试：100 个请求中前 10 个成功，其余返回 429
+   - 手动：连续 curl 11 次，看到限流错误
+
+2. 抽成中间件（应用到所有接口）
+   验证：
+   - 测试：/users 和 /posts 都会被限流
+   - 现有接口测试仍然通过
+
+3. 增加 Redis 后端（支持多实例）
+   验证：
+   - 测试：应用重启后限流状态仍然存在
+   - 测试：两个应用实例共享同一个限流计数器
+
+4. 增加配置能力（不同接口不同配额）
+   验证：
+   - 测试：/search 每分钟 10 次，/users 每分钟 100 次
+   - 配置文件被正确解析
+
+每一步都可以独立验证，也可以独立部署。
+先从第 1 步开始吗？
 ```
-Plan for rate limiting:
 
-1. Add basic in-memory rate limiting (single endpoint)
-   Verify: 
-   - Test: 100 requests → first 10 succeed, rest get 429
-   - Manual: curl endpoint 11 times, see rate limit error
+### 示例 3：先复现，再修复
 
-2. Extract to middleware (apply to all endpoints)
-   Verify:
-   - Test: Rate limits apply to /users and /posts
-   - Existing endpoint tests still pass
+**用户请求：** “分数有重复时，排序会出问题”
 
-3. Add Redis backend (for multi-server)
-   Verify:
-   - Test: Rate limit persists across app restarts
-   - Test: Two app instances share rate limit counter
-
-4. Add configuration (rates per endpoint)
-   Verify:
-   - Test: /search allows 10/min, /users allows 100/min
-   - Config file parsed correctly
-
-Each step is independently verifiable and deployable.
-Start with step 1?
-```
-
-### Example 3: Test-First Verification
-
-**User Request:** "The sorting breaks when there are duplicate scores"
-
-**❌ What LLMs Do (Fix Without Reproducing)**
+**❌ LLM 常见错误做法（不复现就直接改）**
 
 ```python
-# Immediately changes sort logic without confirming the bug
+# 没有先确认 bug 是否存在，就直接修改排序逻辑
 def sort_scores(scores):
     return sorted(scores, key=lambda x: (-x['score'], x['name']))
 ```
 
-**✅ What Should Happen (Reproduce First)**
+**✅ 更合理的做法（先复现问题）**
 
 ```python
-# 1. First, write a test that reproduces the issue
+# 1. 先写一个能复现问题的测试
 def test_sort_with_duplicate_scores():
-    """Test sorting when multiple items have same score."""
+    """测试多个元素分数相同时的排序行为。"""
     scores = [
         {'name': 'Alice', 'score': 100},
         {'name': 'Bob', 'score': 100},
         {'name': 'Charlie', 'score': 90},
     ]
-    
+
     result = sort_scores(scores)
-    
-    # The bug: order is non-deterministic for duplicates
-    # Run this test multiple times, it should be consistent
+
+    # 这个 bug 的表现是：分数重复时，顺序不稳定
+    # 连续运行多次，结果应该保持一致
     assert result[0]['score'] == 100
     assert result[1]['score'] == 100
     assert result[2]['score'] == 90
 
-# Verify: Run test 10 times → fails with inconsistent ordering
+# 验证：连续跑 10 次测试，会因为顺序不一致而失败
 
-# 2. Now fix with stable sort
+# 2. 现在再用稳定排序修复它
 def sort_scores(scores):
-    """Sort by score descending, then name ascending for ties."""
+    """按分数降序排序；分数相同时按名字升序排序。"""
     return sorted(scores, key=lambda x: (-x['score'], x['name']))
 
-# Verify: Test passes consistently
+# 验证：测试稳定通过
 ```
 
 ---
 
-## Anti-Patterns Summary
+## 反模式总结
 
-| Principle | Anti-Pattern | Fix |
-|-----------|-------------|-----|
-| Think Before Coding | Silently assumes file format, fields, scope | List assumptions explicitly, ask for clarification |
-| Simplicity First | Strategy pattern for single discount calculation | One function until complexity is actually needed |
-| Surgical Changes | Reformats quotes, adds type hints while fixing bug | Only change lines that fix the reported issue |
-| Goal-Driven | "I'll review and improve the code" | "Write test for bug X → make it pass → verify no regressions" |
+| 原则 | 反模式 | 修正方式 |
+|------|--------|----------|
+| 编码前先思考 | 默默假设文件格式、字段、范围 | 明确列出假设，并主动请求澄清 |
+| 简单优先 | 为单一折扣计算引入策略模式 | 在复杂度真正出现之前，只保留一个函数 |
+| 外科手术式修改 | 修 bug 时顺手改引号、加类型标注 | 只修改能修复已报告问题的代码行 |
+| 目标驱动执行 | “我先看代码再顺便改进” | “先为 bug X 写测试 -> 让测试通过 -> 验证无回归” |
 
-## Key Insight
+## 核心洞察
 
-The "overcomplicated" examples aren't obviously wrong—they follow design patterns and best practices. The problem is **timing**: they add complexity before it's needed, which:
+那些“过度复杂”的例子看上去不一定明显错误，它们甚至符合设计模式和最佳实践。问题在于 **时机不对**：在复杂度真正出现之前就提前加上去，会导致：
 
-- Makes code harder to understand
-- Introduces more bugs
-- Takes longer to implement
-- Harder to test
+- 代码更难理解
+- 更容易引入 bug
+- 实现耗时更长
+- 测试更困难
 
-The "simple" versions are:
-- Easier to understand
-- Faster to implement
-- Easier to test
-- Can be refactored later when complexity is actually needed
+而“简单版”的好处是：
 
-**Good code is code that solves today's problem simply, not tomorrow's problem prematurely.**
+- 更容易理解
+- 实现更快
+- 更容易测试
+- 当复杂度真的出现时，仍然可以再重构

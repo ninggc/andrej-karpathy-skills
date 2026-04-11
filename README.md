@@ -1,161 +1,160 @@
-# Karpathy-Inspired Claude Code Guidelines
+# Karpathy 风格的 Claude Code 指南
 
-A single `CLAUDE.md` file to improve Claude Code behavior, derived from [Andrej Karpathy's observations](https://x.com/karpathy/status/2015883857489522876) on LLM coding pitfalls.
+一个单独的 `CLAUDE.md` 文件，用来改进 Claude Code 的行为，内容来自 [Andrej Karpathy 对 LLM 编码陷阱的观察](https://x.com/karpathy/status/2015883857489522876)。
 
-## The Problems
+## 问题
 
-From Andrej's post:
+摘自 Andrej 的原文：
 
-> "The models make wrong assumptions on your behalf and just run along with them without checking. They don't manage their confusion, don't seek clarifications, don't surface inconsistencies, don't present tradeoffs, don't push back when they should."
+> “模型会替你做出错误假设，并且在没有核实的情况下继续往下执行。它们不会管理自己的困惑，不会主动澄清，不会暴露不一致之处，不会呈现权衡，也不会在应该反驳的时候反驳。”
 
-> "They really like to overcomplicate code and APIs, bloat abstractions, don't clean up dead code... implement a bloated construction over 1000 lines when 100 would do."
+> “它们非常喜欢把代码和 API 搞复杂，堆砌抽象，也不会清理死代码……明明 100 行能解决，却实现成 1000 多行的臃肿结构。”
 
-> "They still sometimes change/remove comments and code they don't sufficiently understand as side effects, even if orthogonal to the task."
+> “它们有时还会顺手修改或删除自己并不真正理解的注释和代码，即使这些内容和当前任务无关。”
 
-## The Solution
+## 解决方案
 
-Four principles in one file that directly address these issues:
+把下面四条原则放进一个文件里，直接对应这些问题：
 
-| Principle | Addresses |
-|-----------|-----------|
-| **Think Before Coding** | Wrong assumptions, hidden confusion, missing tradeoffs |
-| **Simplicity First** | Overcomplication, bloated abstractions |
-| **Surgical Changes** | Orthogonal edits, touching code you shouldn't |
-| **Goal-Driven Execution** | Leverage through tests-first, verifiable success criteria |
+| 原则 | 解决的问题 |
+|------|------------|
+| **编码前先思考** | 错误假设、隐藏困惑、缺少权衡 |
+| **简单优先** | 过度复杂、抽象膨胀 |
+| **外科手术式修改** | 无关改动、碰了不该碰的代码 |
+| **目标驱动执行** | 通过先定义可验证标准来提高执行杠杆 |
 
-## The Four Principles in Detail
+## 四条原则详解
 
-### 1. Think Before Coding
+### 1. 编码前先思考
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
+**不要假设，不要掩盖困惑，要把权衡摆出来。**
 
-LLMs often pick an interpretation silently and run with it. This principle forces explicit reasoning:
+LLM 经常会在没有说明的情况下默默选择一种理解并直接开始实现。这个原则要求显式推理：
 
-- **State assumptions explicitly** — If uncertain, ask rather than guess
-- **Present multiple interpretations** — Don't pick silently when ambiguity exists
-- **Push back when warranted** — If a simpler approach exists, say so
-- **Stop when confused** — Name what's unclear and ask for clarification
+- **明确写出假设**：如果不确定，就先问，不要猜
+- **给出多种解释**：存在歧义时，不要悄悄选一种
+- **该反驳时就反驳**：如果有更简单的方案，要指出来
+- **困惑时立刻停下**：说清楚哪里不明确，并请求澄清
 
-### 2. Simplicity First
+### 2. 简单优先
 
-**Minimum code that solves the problem. Nothing speculative.**
+**只写解决问题所需的最小代码，不做任何投机式扩展。**
 
-Combat the tendency toward overengineering:
+这条原则用来对抗过度设计：
 
-- No features beyond what was asked
-- No abstractions for single-use code
-- No "flexibility" or "configurability" that wasn't requested
-- No error handling for impossible scenarios
-- If 200 lines could be 50, rewrite it
+- 不实现需求之外的功能
+- 不为一次性代码引入抽象
+- 不加入未被要求的“灵活性”或“可配置性”
+- 不为不可能发生的场景增加错误处理
+- 如果 200 行能压缩成 50 行，就应该重写
 
-**The test:** Would a senior engineer say this is overcomplicated? If yes, simplify.
+**自测标准：** 如果一个资深工程师会说这东西太复杂了，那就继续简化。
 
-### 3. Surgical Changes
+### 3. 外科手术式修改
 
-**Touch only what you must. Clean up only your own mess.**
+**只改必须改的部分，只清理你自己制造的问题。**
 
-When editing existing code:
+修改现有代码时：
 
-- Don't "improve" adjacent code, comments, or formatting
-- Don't refactor things that aren't broken
-- Match existing style, even if you'd do it differently
-- If you notice unrelated dead code, mention it — don't delete it
+- 不要“顺手优化”相邻代码、注释或格式
+- 不要重构没有坏掉的东西
+- 保持现有风格一致，即使你个人会写成别的样子
+- 如果发现无关的死代码，可以提出来，但不要直接删
 
-When your changes create orphans:
+当你的改动产生遗留垃圾时：
 
-- Remove imports/variables/functions that YOUR changes made unused
-- Don't remove pre-existing dead code unless asked
+- 删除那些因为你的改动才变成未使用的导入、变量和函数
+- 不要删除原本就存在的死代码，除非用户明确要求
 
-**The test:** Every changed line should trace directly to the user's request.
+**自测标准：** 每一行变更都必须能直接追溯到用户请求。
 
-### 4. Goal-Driven Execution
+### 4. 目标驱动执行
 
-**Define success criteria. Loop until verified.**
+**先定义成功标准，再循环执行直到验证通过。**
 
-Transform imperative tasks into verifiable goals:
+把命令式任务转换成可验证目标：
 
-| Instead of... | Transform to... |
-|--------------|-----------------|
-| "Add validation" | "Write tests for invalid inputs, then make them pass" |
-| "Fix the bug" | "Write a test that reproduces it, then make it pass" |
-| "Refactor X" | "Ensure tests pass before and after" |
+| 不要只说…… | 应该改写成…… |
+|-------------|---------------|
+| “加上校验” | “先为非法输入写测试，再让测试通过” |
+| “修这个 bug” | “先写一个能复现问题的测试，再把它修到通过” |
+| “重构 X” | “确保重构前后测试都通过” |
 
-For multi-step tasks, state a brief plan:
-
+对于多步骤任务，先给一个简短计划：
+```text
+1. [步骤] → 验证: [检查项]
+2. [步骤] → 验证: [检查项]
+3. [步骤] → 验证: [检查项]
 ```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
 
-Strong success criteria let the LLM loop independently. Weak criteria ("make it work") require constant clarification.
+强成功标准能让 LLM 自主循环推进；弱标准（例如“把它搞定”）则会让你不得不持续澄清。
 
-## Install
+## 安装
 
-**Option A: Claude Code Plugin (recommended)**
+**方式 A：Claude Code 插件（推荐）**
 
-From within Claude Code, first add the marketplace:
+在 Claude Code 中，先添加 marketplace：
 ```
 /plugin marketplace add forrestchang/andrej-karpathy-skills
 ```
 
-Then install the plugin:
+然后安装插件：
 ```
 /plugin install andrej-karpathy-skills@karpathy-skills
 ```
 
-This installs the guidelines as a Claude Code plugin, making the skill available across all your projects.
+这样会把这套指南作为 Claude Code 插件安装好，使这个 skill 能在你所有项目里复用。
 
-**Option B: CLAUDE.md (per-project)**
+**方式 B：`CLAUDE.md`（按项目使用）**
 
-New project:
+新项目：
 ```bash
 curl -o CLAUDE.md https://raw.githubusercontent.com/forrestchang/andrej-karpathy-skills/main/CLAUDE.md
 ```
 
-Existing project (append):
+已有项目中追加：
 ```bash
 echo "" >> CLAUDE.md
 curl https://raw.githubusercontent.com/forrestchang/andrej-karpathy-skills/main/CLAUDE.md >> CLAUDE.md
 ```
 
-## Key Insight
+## 核心洞察
 
-From Andrej:
+Andrej 原话：
 
-> "LLMs are exceptionally good at looping until they meet specific goals... Don't tell it what to do, give it success criteria and watch it go."
+> “LLM 非常擅长围绕明确目标不断循环，直到达成结果……不要只告诉它做什么，而要给它成功标准，然后看它自己推进。”
 
-The "Goal-Driven Execution" principle captures this: transform imperative instructions into declarative goals with verification loops.
+“目标驱动执行”这一原则正是在提炼这点：把命令式指令转化为带验证闭环的声明式目标。
 
-## How to Know It's Working
+## 如何判断它是否有效
 
-These guidelines are working if you see:
+如果你观察到下面这些现象，说明这套指南在发挥作用：
 
-- **Fewer unnecessary changes in diffs** — Only requested changes appear
-- **Fewer rewrites due to overcomplication** — Code is simple the first time
-- **Clarifying questions come before implementation** — Not after mistakes
-- **Clean, minimal PRs** — No drive-by refactoring or "improvements"
+- **Diff 里不必要的改动更少了**：出现的基本都是你要求的变更
+- **因为过度设计导致的返工更少了**：代码第一次就更简洁
+- **澄清问题出现在实现之前**：而不是做错以后才问
+- **PR 更干净更聚焦**：没有顺手重构或“顺便优化”
 
-## Customization
+## 自定义方式
 
-These guidelines are designed to be merged with project-specific instructions. Add them to your existing `CLAUDE.md` or create a new one.
+这套指南本来就是为了和项目自己的指令合并使用。你可以把它追加到现有的 `CLAUDE.md`，也可以直接创建一个新的。
 
-For project-specific rules, add sections like:
+例如，你可以继续补充类似这样的项目规则：
 
 ```markdown
-## Project-Specific Guidelines
+## 项目专属规则
 
-- Use TypeScript strict mode
-- All API endpoints must have tests
-- Follow the existing error handling patterns in `src/utils/errors.ts`
+- 使用 TypeScript strict mode
+- 所有 API 接口都必须有测试
+- 遵循 `src/utils/errors.ts` 中现有的错误处理模式
 ```
 
-## Tradeoff Note
+## 权衡说明
 
-These guidelines bias toward **caution over speed**. For trivial tasks (simple typo fixes, obvious one-liners), use judgment — not every change needs the full rigor.
+这套指南倾向于 **用谨慎换取正确性**。对于非常简单的任务，比如改错字或明显的一行修改，应当自行判断，不需要每次都套完整流程。
 
-The goal is reducing costly mistakes on non-trivial work, not slowing down simple tasks.
+目标是减少非简单任务上的高成本错误，而不是拖慢简单任务的处理速度。
 
-## License
+## 许可证
 
 MIT
